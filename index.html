@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pendataan Motor - Real-time & Auto Reset + Manual Save</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            backdrop-filter: blur(5px);
+        }
+
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-section {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .input-section select, .input-section button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .input-section select {
+            background: #f1f1f1;
+            color: #333;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .input-section button {
+            background: #27ae60;
+            color: white;
+            box-shadow: 0 4px 15px rgba(39, 174, 96, 0.3);
+        }
+
+        .input-section button:hover {
+            background: #2ecc71;
+            transform: translateY(-3px);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card h3 {
+            color: #555;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .jumlah {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .stat-card .total {
+            font-size: 1.2rem;
+            color: #27ae60;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+
+        .hapus-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 8px 20px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 5px;
+        }
+
+        .hapus-btn:hover {
+            background: #c0392b;
+        }
+
+        .total-card {
+            background: linear-gradient(135deg, #3498db, #2c3e50);
+            color: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .total-card h2 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .total-card .grand-total {
+            font-size: 3rem;
+            font-weight: bold;
+        }
+
+        .manual-save {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .manual-save button {
+            background: #f39c12;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.3s;
+            box-shadow: 0 4px 15px rgba(243, 156, 18, 0.4);
+        }
+
+        .manual-save button:hover {
+            background: #e67e22;
+            transform: translateY(-3px);
+        }
+
+        .reset-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e74c3c20;
+            border-left: 5px solid #e74c3c;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .reset-info p {
+            margin: 0;
+            color: #555;
+        }
+
+        .reset-info .timer {
+            font-weight: bold;
+            color: #e74c3c;
+        }
+
+        .footer {
+            padding: 20px;
+            text-align: center;
+            color: #777;
+            border-top: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏍️ PENDATAAN MOTOR</h1>
+            <p>Real-time | Auto-save 24 jam | Manual Save kapan saja | Download .txt</p>
+        </div>
+        <div class="content">
+            <div class="input-section">
+                <select id="motorType">
+                    <option value="kecil">Motor Kecil (Rp 7.500)</option>
+                    <option value="sedang">Motor Sedang (Rp 10.000)</option>
+                    <option value="besar">Motor Besar (Rp 12.000)</option>
+                    <option value="moge">Motor Moge (Rp 15.000)</option>
+                </select>
+                <button id="addBtn">➕ Tambah Data</button>
+            </div>
+
+            <div class="stats-grid" id="stats">
+                <!-- Akan diisi oleh JavaScript -->
+            </div>
+
+            <div class="total-card">
+                <h2>Total Pendapatan</h2>
+                <div class="grand-total" id="grandTotal">Rp 0</div>
+            </div>
+
+            <div class="manual-save">
+                <button id="manualSaveBtn">📥 Simpan Laporan Manual</button>
+            </div>
+
+            <div class="reset-info" id="resetInfo">
+                <p>🕒 Reset otomatis dalam: <span class="timer" id="timer">--:--:--</span></p>
+                <p>📅 Terakhir reset: <span id="lastReset">-</span></p>
+            </div>
+        </div>
+        <div class="footer">
+            © 2025 Sistem Pendataan Motor - Data tersimpan lokal
+        </div>
+    </div>
+
+    <script>
+        // Harga tetap
+        const HARGA = {
+            kecil: 7500,
+            sedang: 10000,
+            besar: 12000,
+            moge: 15000
+        };
+
+        // Kunci localStorage
+        const STORAGE_KEY = 'motorData';
+        const RESET_KEY = 'lastReset';
+
+        // Inisialisasi data
+        let data = {
+            kecil: 0,
+            sedang: 0,
+            besar: 0,
+            moge: 0
+        };
+
+        let lastReset = localStorage.getItem(RESET_KEY) ? parseInt(localStorage.getItem(RESET_KEY)) : Date.now();
+
+        // Fungsi untuk memuat data dari localStorage
+        function loadData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    data = JSON.parse(saved);
+                } catch (e) {
+                    console.error('Gagal parse data', e);
+                }
+            }
+        }
+
+        // Fungsi menyimpan data ke localStorage
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        // Fungsi membuat laporan teks (digunakan untuk auto dan manual)
+        function generateReport() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const timeStr = now.toLocaleTimeString('id-ID');
+            const hari = now.toLocaleDateString('id-ID', { weekday: 'long' });
+            let report = `LAPORAN PENDATAAN MOTOR\n`;
+            report += `Hari: ${hari}\n`;
+            report += `Tanggal: ${dateStr}\n`;
+            report += `Jam: ${timeStr}\n`;
+            report += `--------------------------------\n`;
+            report += `Motor Kecil  : ${data.kecil} x Rp 7.500 = Rp ${(data.kecil * HARGA.kecil).toLocaleString()}\n`;
+            report += `Motor Sedang : ${data.sedang} x Rp 10.000 = Rp ${(data.sedang * HARGA.sedang).toLocaleString()}\n`;
+            report += `Motor Besar  : ${data.besar} x Rp 12.000 = Rp ${(data.besar * HARGA.besar).toLocaleString()}\n`;
+            report += `Motor Moge   : ${data.moge} x Rp 15.000 = Rp ${(data.moge * HARGA.moge).toLocaleString()}\n`;
+            report += `--------------------------------\n`;
+            const total = data.kecil * HARGA.kecil + data.sedang * HARGA.sedang + data.besar * HARGA.besar + data.moge * HARGA.moge;
+            report += `TOTAL PENDAPATAN: Rp ${total.toLocaleString()}\n`;
+            report += `================================\n`;
+            return { report, dateStr, timeStr };
+        }
+
+        // Fungsi menyimpan laporan harian dan reset (otomatis)
+        function saveDailyReport() {
+            const { report, dateStr } = generateReport();
+
+            // Buat file .txt
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `laporan_motor_${dateStr.replace(/\//g, '-')}_auto.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            // Reset data
+            data = { kecil: 0, sedang: 0, besar: 0, moge: 0 };
+            saveData();
+
+            // Update lastReset
+            lastReset = Date.now();
+            localStorage.setItem(RESET_KEY, lastReset.toString());
+        }
+
+        // Fungsi menyimpan laporan manual (tanpa reset)
+        function saveManualReport() {
+            const { report, dateStr, timeStr } = generateReport();
+
+            // Buat file .txt dengan nama yang mencakup waktu
+            const blob = new Blob([report], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const fileName = `laporan_manual_${dateStr.replace(/\//g, '-')}_${timeStr.replace(/:/g, '-')}.txt`;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Cek apakah perlu reset (setiap 24 jam)
+        function checkReset() {
+            const now = Date.now();
+            const diff = now - lastReset;
+            const oneDay = 24 * 60 * 60 * 1000; // 24 jam dalam ms
+
+            if (diff >= oneDay) {
+                // Jika sudah lebih dari 24 jam, simpan laporan dan reset
+                saveDailyReport();
+            }
+        }
+
+        // Update tampilan statistik
+        function render() {
+            const statsDiv = document.getElementById('stats');
+            const grandTotalSpan = document.getElementById('grandTotal');
+
+            // Hitung total per jenis
+            const totalKecil = data.kecil * HARGA.kecil;
+            const totalSedang = data.sedang * HARGA.sedang;
+            const totalBesar = data.besar * HARGA.besar;
+            const totalMoge = data.moge * HARGA.moge;
+            const grandTotal = totalKecil + totalSedang + totalBesar + totalMoge;
+
+            // Buat card dengan tombol hapus
+            statsDiv.innerHTML = `
+                <div class="stat-card">
+                    <h3>Motor Kecil</h3>
+                    <div class="jumlah">${data.kecil}</div>
+                    <div class="total">Rp ${totalKecil.toLocaleString()}</div>
+                    <button class="hapus-btn" data-jenis="kecil">Hapus 1</button>
+                </div>
+                <div class="stat-card">
+                    <h3>Motor Sedang</h3>
+                    <div class="jumlah">${data.sedang}</div>
+                    <div class="total">Rp ${totalSedang.toLocaleString()}</div>
+                    <button class="hapus-btn" data-jenis="sedang">Hapus 1</button>
+                </div>
+                <div class="stat-card">
+                    <h3>Motor Besar</h3>
+                    <div class="jumlah">${data.besar}</div>
+                    <div class="total">Rp ${totalBesar.toLocaleString()}</div>
+                    <button class="hapus-btn" data-jenis="besar">Hapus 1</button>
+                </div>
+                <div class="stat-card">
+                    <h3>Motor Moge</h3>
+                    <div class="jumlah">${data.moge}</div>
+                    <div class="total">Rp ${totalMoge.toLocaleString()}</div>
+                    <button class="hapus-btn" data-jenis="moge">Hapus 1</button>
+                </div>
+            `;
+
+            grandTotalSpan.textContent = `Rp ${grandTotal.toLocaleString()}`;
+
+            // Update info reset
+            const lastResetDate = new Date(lastReset);
+            document.getElementById('lastReset').textContent = lastResetDate.toLocaleString('id-ID');
+        }
+
+        // Update timer countdown
+        function updateTimer() {
+            const now = Date.now();
+            const oneDay = 24 * 60 * 60 * 1000;
+            const nextReset = lastReset + oneDay;
+            const remaining = nextReset - now;
+
+            if (remaining <= 0) {
+                document.getElementById('timer').textContent = '00:00:00';
+                // Paksa check reset
+                checkReset();
+                render();
+                return;
+            }
+
+            const hours = Math.floor(remaining / (1000 * 60 * 60));
+            const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+
+            document.getElementById('timer').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Inisialisasi
+        loadData();
+        // Pastikan lastReset ada
+        if (!localStorage.getItem(RESET_KEY)) {
+            lastReset = Date.now();
+            localStorage.setItem(RESET_KEY, lastReset.toString());
+        } else {
+            lastReset = parseInt(localStorage.getItem(RESET_KEY));
+        }
+
+        render();
+        updateTimer();
+        setInterval(updateTimer, 1000); // update timer setiap detik
+
+        // Event listener untuk tombol tambah
+        document.getElementById('addBtn').addEventListener('click', function() {
+            const select = document.getElementById('motorType');
+            const type = select.value;
+
+            data[type] += 1;
+            saveData();
+            render();
+
+            // Cek reset setiap kali ada penambahan (opsional)
+            checkReset();
+        });
+
+        // Event delegation untuk tombol hapus
+        document.getElementById('stats').addEventListener('click', function(e) {
+            if (e.target.classList.contains('hapus-btn')) {
+                const jenis = e.target.dataset.jenis;
+                if (data[jenis] > 0) {
+                    data[jenis] -= 1;
+                    saveData();
+                    render();
+                    checkReset();
+                } else {
+                    alert('Jumlah motor tidak bisa kurang dari 0!');
+                }
+            }
+        });
+
+        // Event listener untuk tombol simpan manual
+        document.getElementById('manualSaveBtn').addEventListener('click', function() {
+            saveManualReport();
+        });
+
+        // Opsional: cek reset setiap menit juga
+        setInterval(checkReset, 60000); // setiap 1 menit
+    </script>
+</body>
+</html>
